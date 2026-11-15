@@ -46,6 +46,14 @@
 #endif
 
 #if SDL_VERSION_ATLEAST(3,0,0)
+/* The shims below are defined in sdl_compat.c (C).  Declare them with C
+   linkage so C++ translation units resolve the unmangled names; without this
+   the C++ compiler mangles the declaration and the link fails with
+   "found '_SDL_RWread' ... declaration possibly missing 'extern \"C\"'". */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #undef SDL_PauseAudio
 extern void SDL_PauseAudio(bool);
 
@@ -273,6 +281,9 @@ extern SDL_DECLSPEC int SDLCALL SDL_ConvertAudio(SDL_AudioCVT* cvt);
 #undef SDL_SemWait
 #define SDL_SemWait SDL_WaitSemaphore
 
+#ifdef __cplusplus
+} /* extern "C" */
+#endif
 
 #endif
 
