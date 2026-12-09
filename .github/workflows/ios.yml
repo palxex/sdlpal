@@ -31,6 +31,43 @@ jobs:
         mkdir ../../deploy
         zip ../../deploy/sdlpal-unsigned.ipa -r Payload
         cd ../..
+    - name: launch screen screenshots
+      continue-on-error: true
+      run: |
+        udid=$(xcrun simctl list devices available --json | python3 -c '
+        import json, sys
+        for runtime, devices in json.load(sys.stdin)["devices"].items():
+            for dev in devices:
+                if dev["isAvailable"] and dev["name"].startswith("iPhone"):
+                    print(dev["udid"]); sys.exit()
+        sys.exit("no available iPhone simulator")')
+        echo "simulator: $udid"
+        xcrun simctl boot "$udid" || true
+        xcrun simctl bootstatus "$udid" -b
+        cd ios/SDLPal
+        xcodebuild -workspace SDLPal.xcworkspace -scheme SDLPal -destination "id=$udid" \
+          ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -configuration Release \
+          CONFIGURATION_BUILD_DIR=/tmp/sim-build
+        xcrun simctl install "$udid" /tmp/sim-build/SDLPal.app
+        cd ../..
+        mkdir -p shots
+        # a normal launch: the launch screen only stays up until the first
+        # window is drawn, so grab whatever is on screen right away
+        xcrun simctl launch "$udid" io.github.sdlpal
+        for i in 01 02 03; do
+          xcrun simctl io "$udid" screenshot "shots/launch-$i.png" || true
+        done
+        # and the same launch with SDLPAL_HOLD_LAUNCHSCREEN, which keeps the
+        # launch screen up until we are done looking at it
+        xcrun simctl terminate "$udid" io.github.sdlpal || true
+        SIMCTL_CHILD_SDLPAL_HOLD_LAUNCHSCREEN=10 \
+          xcrun simctl launch "$udid" io.github.sdlpal &
+        sleep 3
+        xcrun simctl io "$udid" screenshot shots/launch-screen.png || true
+        sleep 3
+        xcrun simctl io "$udid" screenshot shots/launch-screen-2.png || true
+        xcrun simctl terminate "$udid" io.github.sdlpal || true
+        ls -l shots
     - name: deploy
       env:
         CLOUDSMITH_API_KEY: ${{secrets.CLOUDSMITH_API_KEY}}
@@ -43,6 +80,11 @@ jobs:
     - uses: actions/upload-artifact@v4
       with:
         path: deploy
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: launch-screen-shots
+        path: shots
     - uses: xresloader/upload-to-github-release@v1
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

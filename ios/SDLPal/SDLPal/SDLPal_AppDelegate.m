@@ -26,6 +26,7 @@
 #include "sdl_compat.h"
 
 #import "SDLPal_AppDelegate.h"
+#import "SettingsTableViewController.h"
 
 #ifdef main
 #undef main
@@ -114,6 +115,13 @@ int sdlpal_main(int argc, char **argv)
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
+    /* Test hook used by the iOS CI launch screen screenshots: hold off the
+     * first window, so the launch screen stays on screen long enough to be
+     * screenshotted. */
+    const char *hold = getenv("SDLPAL_HOLD_LAUNCHSCREEN");
+    if (hold)
+        [NSThread sleepForTimeInterval:atof(hold)];
+
     // iOS Files app will not show other app with no file inside documents. Create placeholder if needed.
     NSFileManager *fileMgr = [NSFileManager defaultManager];
     NSString *docPath = [NSString stringWithUTF8String:UTIL_BasePath()];
@@ -139,9 +147,8 @@ int sdlpal_main(int argc, char **argv)
         self.isInGame = NO;
         
         self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
-        UIStoryboard *sb = [UIStoryboard storyboardWithName:@"Settings" bundle:nil];
-        UIViewController *vc = [sb instantiateInitialViewController];
-        self.window.rootViewController = vc;
+        SettingsTableViewController *vc = [[SettingsTableViewController alloc] initWithStyle:UITableViewStyleGrouped];
+        self.window.rootViewController = [[UINavigationController alloc] initWithRootViewController:vc];
         [self.window makeKeyAndVisible];
     }else{
         [self launchGame];
