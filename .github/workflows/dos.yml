@@ -60,16 +60,19 @@ jobs:
         cmake -S. -Bbuild_dos_sdl3 -DCMAKE_TOOLCHAIN_FILE=build-scripts/i586-pc-msdosdjgpp.cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo  -DCMAKE_INSTALL_PREFIX:PATH=$DJGPP_PREFIX -DSDL_STATIC=ON -DSDL_SHARED=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_EXAMPLES=OFF
         cmake --build build_dos_sdl3 --target install
         echo "PKG_CONFIG_PATH=$DJGPP_PREFIX/lib/pkgconfig" >> "$GITHUB_ENV"
-    - name: Build DOS version
-      run: cd dos && make
+    - name: Configure and build DOS version
+      run: |
+        cmake -S . -B build-dos \
+          -DCMAKE_TOOLCHAIN_FILE=3rd/SDL/build-scripts/i586-pc-msdosdjgpp.cmake \
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+          -DCMAKE_PREFIX_PATH="$DJGPP_PREFIX"
+        cmake --build build-dos -j$(nproc)
     - name: Strip and Compress
       run: |
-        cd dos
-        i586-pc-msdosdjgpp-strip -s sdlpal.exe
-        upx --best --lzma sdlpal.exe
-        mkdir ../deploy/
-        mv sdlpal.exe ../deploy/
-        cd ..
+        mkdir -p deploy
+        i586-pc-msdosdjgpp-strip -s build-dos/dos/sdlpal.exe
+        upx --best --lzma build-dos/dos/sdlpal.exe
+        mv build-dos/dos/sdlpal.exe deploy/
     - name: deploy
       if: github.repository == 'sdlpal/sdlpal' && github.event_name != 'pull_request'
       env:

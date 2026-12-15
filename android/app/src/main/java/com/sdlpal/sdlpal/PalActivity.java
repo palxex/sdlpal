@@ -34,9 +34,12 @@ import java.io.*;
 
 public class PalActivity extends SDLActivity {
 
-    static {
-        System.loadLibrary("SDL3");
-        System.loadLibrary("main");
+    // SDLActivity loads the libraries from getLibraries() before starting
+    // the native thread; the SDLPAL code now lives in libsdlpal.so rather
+    // than the historical libmain.so.
+    @Override
+    protected String[] getLibraries() {
+        return new String[] {"SDL3", "sdlpal"};
     }
 
     private static final String TAG = "sdlpal-debug";

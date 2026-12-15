@@ -14,7 +14,12 @@ jobs:
     - name: Install Dependencies
       run: |
         sudo apt update
-        sudo apt-get install libfltk1.3-dev libasound2-dev libxrandr-dev upx-ucl pipx fuse imagemagick && pipx install cloudsmith-cli
+        sudo apt-get install libfltk1.3-dev libasound2-dev libpulse-dev libaudio-dev libfribidi-dev \
+        libjack-dev libsndio-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+        libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libdrm-dev \
+        libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev \
+        libibus-1.0-dev libudev-dev libthai-dev libusb-1.0-0-dev \
+        upx-ucl pipx fuse imagemagick && pipx install cloudsmith-cli
     - uses: actions/checkout@v4
     - name: submodules
       run: |
@@ -27,12 +32,14 @@ jobs:
         cmake -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX:PATH=$HOME/cache -S. -Bbuild_sdl3 -G Unix\ Makefiles
         cmake --build build_sdl3 --target install
         echo "PKG_CONFIG_PATH=$HOME/cache/lib/pkgconfig" >> "$GITHUB_ENV"
-    - name: make
-      run: cd unix && make CCFLAGS="-DAPPIMAGE=1"
+    - name: configure
+      run: cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH="$HOME/cache" -DPAL_APPIMAGE=ON
+    - name: build
+      run: cmake --build build -j$(nproc)
     - name: appimage
-      run: mkdir deploy && cd unix && TRAVIS_BUILD_DIR=$GITHUB_WORKSPACE bash appimage.sh
+      run: mkdir -p deploy && TRAVIS_BUILD_DIR=$GITHUB_WORKSPACE bash unix/appimage.sh
     - name: check
-      run: rm -f main.unix.* && cd unix && make check
+      run: cmake --build build --target check
     - name: deploy
       env:
         CLOUDSMITH_API_KEY: ${{secrets.CLOUDSMITH_API_KEY}}

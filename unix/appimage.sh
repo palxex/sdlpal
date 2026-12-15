@@ -14,7 +14,7 @@ mkdir -p $APP.AppDir
 cd $APP.AppDir
 
 mkdir -p ./usr/{bin,share/applications,share/icons/hicolor/256x256/apps}
-cp $TRAVIS_BUILD_DIR/unix/sdlpal ./usr/bin/
+cp "${PAL_SDLPAL_BIN:-$TRAVIS_BUILD_DIR/build/unix/sdlpal}" ./usr/bin/
 cp $TRAVIS_BUILD_DIR/unix/sdlpal.desktop ./usr/share/applications/
 convert $TRAVIS_BUILD_DIR/Icon.png -resize 256x256 sdlpal.png
 cp sdlpal.png ./usr/share/icons/hicolor/256x256/apps/

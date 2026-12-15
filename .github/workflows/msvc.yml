@@ -37,18 +37,19 @@ jobs:
         cd 3rd/SDL
         git fetch origin $SDL_BRANCH
         git checkout $SDL_BRANCH
-    - name: Restore NuGet packages
-      run: nuget restore win32\sdlpal.sln
+    # Fetch the compatibility packages the old solution restored from NuGet.
+    - name: Restore compat packages
+      run: bash cmake/fetch-wincompat.sh
+    - name: configure
+      run: cmake -S . -B build -A Win32 -DCMAKE_BUILD_TYPE=Release -DPAL_BUNDLED_SDL3=ON
     - name: build
       run: |
-        cd win32
-        msbuild /nologo /m sdlpal.sln /p:Configuration=Release /p:Platform=Win32
-        cp Win32\Release\sdlpal.exe sdlpal.exe
+        cmake --build build --config Release --parallel
+        cp build\win32\Release\sdlpal.exe sdlpal.exe
         upx --best --lzma sdlpal.exe
-        Compress-Archive -path sdlpal.exe -DestinationPath sdlpal-win32-msvc.zip 
-        mkdir ../deploy/
-        mv sdlpal-win32-msvc.zip ../deploy/
-        cd ..
+        Compress-Archive -path sdlpal.exe -DestinationPath sdlpal-win32-msvc.zip
+        mkdir deploy/ -Force
+        mv sdlpal-win32-msvc.zip deploy/
     - name: deploy
       if: github.repository == 'sdlpal/sdlpal' && github.event_name != 'pull_request'
       env:

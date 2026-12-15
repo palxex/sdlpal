@@ -56,7 +56,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     static {
         System.loadLibrary("SDL3");
-        System.loadLibrary("main");
+        System.loadLibrary("sdlpal");
     }
 
     private static final String TAG = "settings-debug";

@@ -26,16 +26,21 @@ jobs:
         cmake --build . --config Release -v
         cmake --install .
         echo "PKG_CONFIG_PATH=$HOME/cache/lib/pkgconfig" >> "$GITHUB_ENV"
-    - name: make
+    - name: configure
       run: |
-        cd win32
-        make HOST=i686-w64-mingw32-
-        i686-w64-mingw32-strip -s sdlpal.exe
-        upx --best --lzma sdlpal.exe
-        zip sdlpal-win32-mingw.zip sdlpal.exe
-        mkdir ../deploy/
-        mv sdlpal-win32-mingw.zip ../deploy/
-        cd ..
+        cmake -S . -B build-mingw \
+          -DCMAKE_SYSTEM_NAME=Windows \
+          -DCMAKE_C_COMPILER=i686-w64-mingw32-gcc \
+          -DCMAKE_CXX_COMPILER=i686-w64-mingw32-g++ \
+          -DCMAKE_PREFIX_PATH="$HOME/cache" \
+          -DCMAKE_BUILD_TYPE=Release
+    - name: build and package
+      run: |
+        cmake --build build-mingw -j$(nproc)
+        i686-w64-mingw32-strip -s build-mingw/win32/sdlpal.exe
+        upx --best --lzma build-mingw/win32/sdlpal.exe
+        mkdir -p deploy
+        zip -j deploy/sdlpal-win32-mingw.zip build-mingw/win32/sdlpal.exe
     - name: deploy
       if: github.repository == 'sdlpal/sdlpal' && github.event_name != 'pull_request'
       env:

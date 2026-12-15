@@ -20,8 +20,7 @@ android {
         ndkVersion "28.2.13676358"
         multiDexEnabled true
         externalNativeBuild {
-            ndkBuild {
-                arguments "NDK_APPLICATION_MK:=src/main/cpp/Application.mk", "-j"
+            cmake {
                 abiFilters "armeabi-v7a", "arm64-v8a"
             }
         }
@@ -35,7 +34,7 @@ android {
         debug {
             jniDebuggable true
             externalNativeBuild {
-                ndkBuild {
+                cmake {
                     cFlags "-DDEBUG", "-g"
                     cppFlags "-DDEBUG", "-g"
                 }
@@ -43,8 +42,9 @@ android {
         }
     }
     externalNativeBuild {
-        ndkBuild {
-            path 'src/main/cpp/Android.mk'
+        cmake {
+            path 'src/main/cpp/CMakeLists.txt'
+            version '3.22.1'
         }
     }
 

@@ -190,7 +190,13 @@ typedef const WCHAR        *LPCWSTR;
 #define SDL_setenv(a,b,c)
 #endif
 
-/* SDL_GPU has no WebGL backend and does not support UWP. */
+/*
+ * SDL_GPU drives the GPU render backend. It has no OpenGL backend of its
+ * own, and SDLPAL's GPU shaders are compiled to SPIR-V / DXIL / MSL, while
+ * WebGPU only understands WGSL — so the backend cannot work on the web
+ * (and UWP has no support either). The OpenGL ES renderer (the GLSL
+ * backend) still works there.
+ */
 #ifndef PAL_HAS_SDL_GPU
 # if SDL_VERSION_ATLEAST(3,2,0) && !defined(__EMSCRIPTEN__) && !defined(__WINRT__)
 #  define PAL_HAS_SDL_GPU 1

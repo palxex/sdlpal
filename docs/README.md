@@ -54,71 +54,89 @@ Please refer to the [Wiki](https://github.com/sdlpal/sdlpal/wiki).
 
 ## Building the Game
 
-SDLPAL currently supports the following platforms:
+SDLPAL is built with CMake on every platform. The vendored libraries
+(ADplug, libmad, TiMidity++, liboggvorbis, libopusfile) carry their own
+CMakeLists.txt files, SDL3 comes either from an installed copy or from the
+`3rd/SDL` submodule, and the whole tree is configured from the repository
+root.
 
-  * **Desktop:** Windows (Desktop & UWP), GNU/Linux, and macOS.
-  * **Mobile:** Android, iOS, and Windows Phone/Mobile.
-  * **Consoles:** 3DS, Wii, PSP, and others (some may not be actively maintained).
+### Prerequisites
 
-For build environment inspiration, you can review our [CI scripts](https://www.google.com/search?q=.travis.yml).
+  * CMake 3.16 or newer.
+  * Submodules, once: `git submodule update --init --recursive`.
+  * An SDL3 installation, or configure with `-DPAL_BUNDLED_SDL3=ON` to use
+    the bundled `3rd/SDL` checkout. Without either, the bundled copy is used
+    automatically when no installed SDL3 is found.
 
-### General Build Steps
-
-1.  **Clone the repository:**
-    ```shell
-    $ git clone https://github.com/sdlpal/sdlpal.git
-    $ cd sdlpal
-    ```
-2.  **Update submodules:**
-    ```shell
-    $ git submodule update --init --recursive
-    ```
-3.  **Follow platform-specific instructions:**
-
-### Windows
-
-  * **Visual Studio:** - For **Desktop**, open `win32/sdlpal.sln` in Visual Studio 2017 or later.
-      - For **UWP**, open `winrt/SDLPal.UWP.sln`.
-  * **MinGW:**
-      - **Windows CMD:** `cd win32 && make -f Makefile.mingw`
-      - **MSYS:** `cd win32 && make`
-      - **Linux Cross-compile:** `cd win32 && make HOST=i686-w64-mingw32-` (or `x86_64` for 64-bit).
-
-### GNU/Linux or Unix
-
-Run `cd unix && make`. Ensure SDL 2.0 development files are installed. The executable `sdlpal` will be generated in the current directory. By default, it uses FLTK for the launch GUI; to disable this, define `PAL_NO_LAUNCH_UI` in the `Makefile`.
-
-### macOS
-
-Open `Pal.xcodeproj` with Xcode and build. Ensure the SDL framework is installed in `/Library/Frameworks`.
-
-### iOS
-
-Install dependencies via CocoaPods, then open `ios/SDLPal/SDLPal.xcworkspace` in Xcode.
+### Quick start (Linux, macOS, Windows)
 
 ```shell
-$ cd iOS/SDLPAL
-$ pod install
+$ git clone https://github.com/sdlpal/sdlpal.git
+$ cd sdlpal
+$ git submodule update --init --recursive
+$ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+$ cmake --build build -j
+$ ctest --test-dir build          # unit tests
 ```
 
-### Android
+The executable is written to `build/unix/sdlpal`, `build/win32/sdlpal.exe`
+or `build/macos`-equivalent output depending on the host.
 
-Open the `android` directory in **Android Studio** and select `Make Project`.
+### Platform notes
 
-  * **Note:** `android/app/src/main/java/org/libsdl/app` is a symlink. Ensure your Git client handles symbolic links correctly.
-  * **Tip:** On Windows, keep the repository path short (e.g., at the drive root) to avoid path length issues.
+  * **Windows (MSVC):** `cmake -S . -B build -A Win32 -DPAL_BUNDLED_SDL3=ON`
+    with the Visual Studio generator (the bundled SDL3 checkout is used, just
+    like the old `sdlpal.sln` did).
+  * **Windows (MinGW):** point CMake at the MinGW compilers, e.g.
+    `cmake -S . -B build-mingw -DCMAKE_SYSTEM_NAME=Windows
+    -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc
+    -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++ -DCMAKE_BUILD_TYPE=Release`.
+  * **GNU/Linux or Unix:** SDL3 is located with `find_package`; ALSA is used
+    for native MIDI when available (`-DPAL_ALSA=OFF` to force the generic
+    backend), and FLTK provides the launcher UI when `fltk-config` is
+    available (`-DPAL_FLTK=OFF` to disable). `-DPAL_APPIMAGE=ON` enables the
+    AppImage-specific tweaks used by `unix/appimage.sh`.
+  * **macOS:** the same CMake build produces `sdlpal.app` (a CMake bundle
+    using `macos/Info.plist`); build it with the default generator or with
+    `-G Xcode`.
+  * **iOS:** configure with a CMake
+    iOS toolchain file and the Xcode generator:
+    `cmake -S . -B build-ios -G Xcode
+    -DCMAKE_TOOLCHAIN_FILE=<path>/ios.toolchain.cmake
+    -DPLATFORM=OS64 -DPAL_BUNDLED_SDL3=ON`. ActionSheetPicker-3.0 is
+    fetched from its git repository at configure time, so CocoaPods is not
+    needed. Code signing is off by default; pass your own settings for
+    device builds.
+  * **Android:** open the `android` directory in **Android Studio**, or run
+    `./gradlew assembleRelease`. Gradle now drives the NDK build through
+    CMake (`android/app/src/main/cpp/CMakeLists.txt`).
+    * **Note:** `android/app/src/main/java/org/libsdl/app` is a symlink.
+      Ensure your Git client handles symbolic links correctly.
+  * **Emscripten:** `emcmake cmake -S . -B build-em -DCMAKE_BUILD_TYPE=Release
+    && cmake --build build-em`; the WebAssembly output plus `main.js` and
+    `sdlpal.html` land in `build-em/emscripten/`.
+  * **DOS (DJGPP):** initialize the DJGPP environment (the `3rd/ail32-djgpp`
+    submodule is assembled with jWasm by the build), then
+    `cmake -S . -B build-dos -DCMAKE_TOOLCHAIN_FILE=3rd/SDL/build-scripts/i586-pc-msdosdjgpp.cmake
+    -DPKG_CONFIG_PATH... && cmake --build build-dos`.
+  * **3DS / Wii:** configure with the respective devkitPro toolchain files;
+    `3ds/CMakeLists.txt` and `wii/CMakeLists.txt` build the executable (the
+    console-specific packaging of the old devkitPro rules is not reproduced).
+  * **libretro:** `libretro/CMakeLists.txt` stays standalone and is built on
+    its own, as before.
 
-### DOS (DJGPP)
+### CMake options
 
-The DOS build uses the `3rd/ail32-djgpp` submodule for the AIL/32 API and
-loader. After updating submodules, initialize the DJGPP environment and build
-from the `dos` directory:
-
-```shell
-$ . /opt/djgpp/setenv
-$ export PKG_CONFIG_PATH=/opt/djgpp/lib/pkgconfig
-$ cd dos && make
-```
+  * `PAL_BUNDLED_SDL3` (default OFF): build the SDL3 copy in `3rd/SDL`
+    instead of looking for an installed one.
+  * `PAL_SDL_SHARED` (default ON): when building the bundled SDL3, build it
+    shared rather than static.
+  * `PAL_BUILD_TESTS` (default ON): build the unit tests (`sdlpal-tests`,
+    registered with CTest; the `check` target runs them).
+  * `PAL_ALSA` (default ON): use ALSA for native MIDI on Unix.
+  * `PAL_FLTK` (default ON): use FLTK for the Unix launcher UI, when
+    available.
+  * `PAL_APPIMAGE` (default OFF): AppImage-specific tweaks on Unix.
 
 -----
 

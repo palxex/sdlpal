@@ -20,17 +20,21 @@ jobs:
       run: |
         brew install coreutils
         pipx install cloudsmith-cli
-    - name: make
+    - name: Configure and build
       run: |
         bash scripts/gengitrev
-        cd ios/SDLPal
-        pod install
-        xcodebuild -workspace SDLPal.xcworkspace -scheme SDLPal ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO -configuration Release CONFIGURATION_BUILD_DIR=/tmp/sdlpal-build
-        mkdir -p Payload
-        mv /tmp/sdlpal-build/SDLPal.app Payload
-        mkdir ../../deploy
-        zip ../../deploy/sdlpal-unsigned.ipa -r Payload
-        cd ../..
+        curl -fsSL -o ios.toolchain.cmake https://raw.githubusercontent.com/leetal/ios-cmake/master/ios.toolchain.cmake
+        cmake -S . -B build-ios -G Xcode \
+          -DCMAKE_TOOLCHAIN_FILE="$PWD/ios.toolchain.cmake" \
+          -DPLATFORM=OS64 \
+          -DDEPLOYMENT_TARGET=12.0 \
+          -DPAL_BUNDLED_SDL3=ON \
+          -DCMAKE_BUILD_TYPE=Release
+        cmake --build build-ios --config Release -j$(sysctl -n hw.ncpu)
+        mkdir -p Payload deploy
+        APP=$(find build-ios -name "sdlpal.app" -type d | head -1)
+        cp -R "$APP" Payload/
+        zip -r deploy/sdlpal-unsigned.ipa Payload
     - name: deploy
       env:
         CLOUDSMITH_API_KEY: ${{secrets.CLOUDSMITH_API_KEY}}

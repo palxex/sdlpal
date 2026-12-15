@@ -282,3 +282,7 @@ emscripten/*.cpp
 
 # macOS Trashes
 *.DS_Store
+# CMake build trees
+/build/
+/cmake-build*/
+/out/

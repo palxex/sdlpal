@@ -48,7 +48,7 @@ public class MainActivity extends AppCompatActivity {
 
     static {
         System.loadLibrary("SDL3");
-        System.loadLibrary("main");
+        System.loadLibrary("sdlpal");
     }
 
     private static MainActivity mSingleton;

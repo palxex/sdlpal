@@ -11,7 +11,9 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     env:
-      TAG: 4.0.7
+      # Track the latest emsdk; the build no longer depends on a specific
+      # WebGPU port version.
+      TAG: latest
     steps:
     - name: Install Dependencies
       run: |
@@ -33,10 +35,12 @@ jobs:
         $DOCKERRUN make -C /src/3rd/SDL install
     - name: Build
       run: |
-        sed -i 's@http://localhost:8080/@https://sdlpal.github.io/demo/@g' emscripten/Makefile
-        $DOCKERRUN make -C /src/emscripten
-        mkdir deploy
-        cd emscripten && zip ../deploy/sdlpal-emscripten.zip *.{html,js,wasm,wasm.map,png}
+        $DOCKERRUN emcmake cmake -S /src -B /src/build-em -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_PREFIX_PATH=/src/install_prefix \
+          -DPAL_BUNDLED_SDL3=ON -DPAL_SDL_SHARED=OFF
+        $DOCKERRUN cmake --build /src/build-em -j$(nproc)
+        mkdir -p deploy
+        cd build-em/emscripten && zip ../../deploy/sdlpal-emscripten.zip *.{html,js,wasm,wasm.map,png}
     - name: Deploy to Demo
       if: github.repository == 'sdlpal/sdlpal' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
       env:
@@ -50,7 +54,7 @@ jobs:
         git config --global user.email ${AUTO_UPDATE_EMAIL}
         git config --global user.name "AutoUpdate"
         git clone --depth=1 https://github.com/sdlpal/demo ~/demo
-        cp -f emscripten/*.{html,js,wasm,wasm.map,png} ~/demo
+        cp -f build-em/emscripten/*.{html,js,wasm,wasm.map,png} ~/demo
         cd ~/demo
         git add -A
         git commit -m"$COMMIT_MSG" -m"sdlpal/sdlpal@${GITHUB_SHA}" -a
