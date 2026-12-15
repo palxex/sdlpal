@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: xcode-27
     steps:
     - uses: actions/checkout@v4
     - name: submodules
@@ -18,12 +18,12 @@ jobs:
         git submodule init && git submodule update
     - name: Install Dependencies
       run: |
-        brew install coreutils python pipx
+        brew install coreutils
         pipx install cloudsmith-cli
     - name: configure and build
       run: |
         bash scripts/gengitrev
-        cmake -S . -B build -G Xcode -DCMAKE_BUILD_TYPE=Release -DPAL_BUNDLED_SDL3=ON
+        cmake -S . -B build -G Xcode -DPAL_BUNDLED_SDL3=ON -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
         cmake --build build --config Release -j$(sysctl -n hw.ncpu)
         mkdir -p deploy
         APP=$(find build -name "sdlpal.app" -type d -path "*Release*" | head -1)
