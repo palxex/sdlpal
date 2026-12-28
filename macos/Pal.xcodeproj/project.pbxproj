@@ -54,6 +54,7 @@
 		7104FD900D772F6300A97E53 /* uibattle.c in Sources */ = {isa = PBXBuildFile; fileRef = 7104FD600D772F6300A97E53 /* uibattle.c */; };
 		7104FD920D772F6300A97E53 /* uigame.c in Sources */ = {isa = PBXBuildFile; fileRef = 7104FD620D772F6300A97E53 /* uigame.c */; };
 		7104FD940D772F6300A97E53 /* util.c in Sources */ = {isa = PBXBuildFile; fileRef = 7104FD640D772F6300A97E53 /* util.c */; };
+		D0D10000000000000000D1 /* timer.c in Sources */ = {isa = PBXBuildFile; fileRef = D0D10000000000000000E1 /* timer.c */; };
 		7104FD960D772F6300A97E53 /* video.c in Sources */ = {isa = PBXBuildFile; fileRef = 7104FD660D772F6300A97E53 /* video.c */; };
 		7104FD980D772F6300A97E53 /* yj1.c in Sources */ = {isa = PBXBuildFile; fileRef = 7104FD680D772F6300A97E53 /* yj1.c */; };
 		7104FDA90D772FBC00A97E53 /* binfile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7104FD9A0D772FBC00A97E53 /* binfile.cpp */; };
@@ -926,6 +927,8 @@
 				7104FD600D772F6300A97E53 /* uibattle.c */,
 				7104FD620D772F6300A97E53 /* uigame.c */,
 				7104FD640D772F6300A97E53 /* util.c */,
+				D0D10000000000000000E1 /* timer.c */,
+				D0D10000000000000000F1 /* timer.h */,
 				7104FD660D772F6300A97E53 /* video.c */,
 				C639991F20455776005B20CE /* video_glsl.c */,
 				A7F0C0D02E5A000100000002 /* video_gpu.c */,
@@ -1807,6 +1810,7 @@
 				C6CFDD2B23A858B800DEB8F9 /* noise_shape_analysis_FLP.c in Sources */,
 				7104FD940D772F6300A97E53 /* util.c in Sources */,
 				C6CFDCC723A858B800DEB8F9 /* decode_parameters.c in Sources */,
+				D0D10000000000000000D1 /* timer.c in Sources */,
 				7104FD960D772F6300A97E53 /* video.c in Sources */,
 				7104FD980D772F6300A97E53 /* yj1.c in Sources */,
 				C6CFDCDB23A858B800DEB8F9 /* decode_indices.c in Sources */,

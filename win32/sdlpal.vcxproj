@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="12.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -497,6 +497,7 @@
     <ClCompile Include="..\script.c" />
     <ClCompile Include="..\sdl_compat\sdl_compat.c" />
     <ClCompile Include="..\sound.c" />
+    <ClCompile Include="..\timer.c" />
     <ClCompile Include="..\tests\test_main.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
@@ -722,6 +723,7 @@
     <ClInclude Include="..\audio.h" />
     <ClInclude Include="..\sdl_compat\sdl_compat.h" />
     <ClInclude Include="..\text.h" />
+    <ClInclude Include="..\timer.h" />
     <ClInclude Include="..\timidity\common.h" />
     <ClInclude Include="..\timidity\instrum.h" />
     <ClInclude Include="..\timidity\mix.h" />

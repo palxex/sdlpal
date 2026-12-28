@@ -85,6 +85,7 @@
 		71655289195BB6DB006E1227 /* ui.c in Sources */ = {isa = PBXBuildFile; fileRef = 7165524B195BB6DB006E1227 /* ui.c */; };
 		7165528A195BB6DB006E1227 /* uibattle.c in Sources */ = {isa = PBXBuildFile; fileRef = 7165524D195BB6DB006E1227 /* uibattle.c */; };
 		7165528B195BB6DB006E1227 /* uigame.c in Sources */ = {isa = PBXBuildFile; fileRef = 7165524F195BB6DB006E1227 /* uigame.c */; };
+		D0D10000000000000000C1 /* timer.c in Sources */ = {isa = PBXBuildFile; fileRef = D0D10000000000000000A1 /* timer.c */; };
 		7165528D195BB6DB006E1227 /* video.c in Sources */ = {isa = PBXBuildFile; fileRef = 71655253195BB6DB006E1227 /* video.c */; };
 		7165528E195BB6DB006E1227 /* yj1.c in Sources */ = {isa = PBXBuildFile; fileRef = 71655255195BB6DB006E1227 /* yj1.c */; };
 		71655292195BBCD6006E1227 /* OpenGLES.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 71655291195BBCD6006E1227 /* OpenGLES.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
@@ -494,6 +495,8 @@
 		71655250195BB6DB006E1227 /* uigame.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = uigame.h; path = ../../../uigame.h; sourceTree = "<group>"; };
 		71655251195BB6DB006E1227 /* util.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = util.c; path = ../../../util.c; sourceTree = "<group>"; };
 		71655252195BB6DB006E1227 /* util.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = util.h; path = ../../../util.h; sourceTree = "<group>"; };
+		D0D10000000000000000A1 /* timer.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = timer.c; path = ../../../timer.c; sourceTree = "<group>"; };
+		D0D10000000000000000B1 /* timer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = timer.h; path = ../../../timer.h; sourceTree = "<group>"; };
 		71655253195BB6DB006E1227 /* video.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = video.c; path = ../../../video.c; sourceTree = "<group>"; };
 		71655254195BB6DB006E1227 /* video.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = video.h; path = ../../../video.h; sourceTree = "<group>"; };
 		71655255195BB6DB006E1227 /* yj1.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = yj1.c; path = ../../../yj1.c; sourceTree = "<group>"; };
@@ -1058,6 +1061,8 @@
 				7165524D195BB6DB006E1227 /* uibattle.c */,
 				7165524F195BB6DB006E1227 /* uigame.c */,
 				71655251195BB6DB006E1227 /* util.c */,
+				D0D10000000000000000A1 /* timer.c */,
+				D0D10000000000000000B1 /* timer.h */,
 				71655253195BB6DB006E1227 /* video.c */,
 				C639993820459A8A005B20CE /* video_glsl.c */,
 				A7F0C0D02E5A000200000002 /* video_gpu.c */,
@@ -1894,6 +1899,7 @@
 				C6CFDED823A859F800DEB8F9 /* tables_NLSF_CB_WB.c in Sources */,
 				C6CFDF2D23A859F800DEB8F9 /* NLSF_VQ.c in Sources */,
 				7165528B195BB6DB006E1227 /* uigame.c in Sources */,
+				D0D10000000000000000C1 /* timer.c in Sources */,
 				7165528D195BB6DB006E1227 /* video.c in Sources */,
 				C6CFDF1D23A859F800DEB8F9 /* residual_energy_FLP.c in Sources */,
 				7165528E195BB6DB006E1227 /* yj1.c in Sources */,

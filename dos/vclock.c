@@ -306,6 +306,14 @@ vclock_t vclock(void)
 }
 
 /**
+ * Returns nonzero if the vclock IRQ0 hook is installed.
+ */
+int vclock_is_installed(void)
+{
+    return vclock_inited;
+}
+
+/**
  * Blocks for the specified number of milliseconds.
  * Uses high-resolution busy loop.
  */

@@ -1306,14 +1306,13 @@ PAL_ItemUseMenu(
 
 --*/
 {
-   BYTE           bColor, bSelectedColor;
+   BYTE           bColor;
    PAL_LARGE BYTE bufImage[2048];
    DWORD          dwColorChangeTime;
    static SHORT   sSelectedPlayer = 0;
    SDL_Rect       rect = {110, 2, 200, 180};
    int            i;
 
-   bSelectedColor = MENUITEM_COLOR_SELECTED_FIRST;
    dwColorChangeTime = 0;
 
    while (TRUE)
@@ -1385,7 +1384,7 @@ PAL_ItemUseMenu(
       {
          if (i == sSelectedPlayer)
          {
-            bColor = bSelectedColor;
+            bColor = MENUITEM_COLOR_SELECTED;
          }
          else
          {
@@ -1432,28 +1431,14 @@ PAL_ItemUseMenu(
       while (TRUE)
       {
          //
-         // See if we should change the highlight color
+         // Periodically refresh the screen so the selected item flashes via
+         // the global palette cycling.
          //
          if (SDL_TICKS_PASSED(SDL_GetTicks(), dwColorChangeTime))
          {
-            if ((WORD)bSelectedColor + 1 >=
-               (WORD)MENUITEM_COLOR_SELECTED_FIRST + MENUITEM_COLOR_SELECTED_TOTALNUM)
-            {
-               bSelectedColor = MENUITEM_COLOR_SELECTED_FIRST;
-            }
-            else
-            {
-               bSelectedColor++;
-            }
+            dwColorChangeTime = SDL_GetTicks() + 100;
 
-            dwColorChangeTime = SDL_GetTicks() + (600 / MENUITEM_COLOR_SELECTED_TOTALNUM);
-
-            //
-            // Redraw the selected item.
-            //
-            PAL_DrawText(
-               PAL_GetWord(gpGlobals->g.PlayerRoles.rgwName[gpGlobals->rgParty[sSelectedPlayer].wPlayerRole]),
-               PAL_XY(125, 16 + 20 * sSelectedPlayer), bSelectedColor, FALSE, TRUE, FALSE);
+            VIDEO_UpdateScreen(&rect);
          }
 
          PAL_ProcessEvent();
@@ -1815,7 +1800,7 @@ PAL_EquipItemMenu(
    PAL_LARGE BYTE   bufImage[2048];
    WORD             w;
    int              iCurrentPlayer, i;
-   BYTE             bColor, bSelectedColor;
+   BYTE             bColor;
    DWORD            dwColorChangeTime;
 
    gpGlobals->wLastUnequippedItem = wItem;
@@ -1852,8 +1837,7 @@ PAL_EquipItemMenu(
    }
 
    iCurrentPlayer = 0;
-   bSelectedColor = MENUITEM_COLOR_SELECTED_FIRST;
-   dwColorChangeTime = SDL_GetTicks() + (600 / MENUITEM_COLOR_SELECTED_TOTALNUM);
+   dwColorChangeTime = SDL_GetTicks() + 100;
 
    while (TRUE)
    {
@@ -1931,7 +1915,7 @@ PAL_EquipItemMenu(
          {
             if (gpGlobals->g.rgObject[wItem].item.wFlags & (kItemFlagEquipableByPlayerRole_First << w))
             {
-               bColor = bSelectedColor;
+               bColor = MENUITEM_COLOR_SELECTED;
             }
             else
             {
@@ -1978,32 +1962,14 @@ PAL_EquipItemMenu(
          PAL_ProcessEvent();
 
          //
-         // See if we should change the highlight color
+         // Periodically refresh the screen so the selected item flashes via
+         // the global palette cycling.
          //
          if (SDL_TICKS_PASSED(SDL_GetTicks(), dwColorChangeTime))
          {
-            if ((WORD)bSelectedColor + 1 >=
-               (WORD)MENUITEM_COLOR_SELECTED_FIRST + MENUITEM_COLOR_SELECTED_TOTALNUM)
-            {
-               bSelectedColor = MENUITEM_COLOR_SELECTED_FIRST;
-            }
-            else
-            {
-               bSelectedColor++;
-            }
+            dwColorChangeTime = SDL_GetTicks() + 100;
 
-            dwColorChangeTime = SDL_GetTicks() + (600 / MENUITEM_COLOR_SELECTED_TOTALNUM);
-
-            //
-            // Redraw the selected item if needed.
-            //
-            w = gpGlobals->rgParty[iCurrentPlayer].wPlayerRole;
-
-            if (gpGlobals->g.rgObject[wItem].item.wFlags & (kItemFlagEquipableByPlayerRole_First << w))
-            {
-               PAL_DrawText(PAL_GetWord(gpGlobals->g.PlayerRoles.rgwName[w]),
-                  PAL_XY_OFFSET(gConfig.ScreenLayout.EquipRoleListBox, 13, 13 + 18 * iCurrentPlayer), bSelectedColor, TRUE, TRUE, FALSE);
-            }
+            VIDEO_UpdateScreen(NULL);
          }
 
          if (g_InputState.dwKeyPress != 0)

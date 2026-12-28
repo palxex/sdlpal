@@ -25,6 +25,26 @@ bool bUseIndex8Path = false;
 bool bBypassRenderer = false;
 bool bColorCycling = false;
 
+//
+// Palette color cycling: like the original DOS game, the last palette groups
+// F0-F5, F6-F8 and F9-FE rotate internally at ~9 Hz (the original wanted 10 Hz
+// but a jg/jge bug made the 100 ms step a ~111 ms one), while 0xFF stays the
+// true transparent color and never participates. The rotation is applied to
+// the global palette (gpPalette) in place, so every platform picks it up
+// through its existing palette/blit path - no extra redraw is forced here.
+//
+#define PALETTE_CYCLE_HZ 9
+
+static const int g_rgPaletteCycleGroups[][2] = {
+   { 0xF0, 0xF5 },
+   { 0xF6, 0xF8 },
+   { 0xF9, 0xFE },
+};
+
+static TIMER_ID g_hPaletteCycleTimer = NULL;
+static volatile BOOL g_fPaletteCyclingActive = FALSE;
+
+
 // Screen buffer
 SDL_Surface              *gpScreen           = NULL;
 
@@ -34,8 +54,100 @@ SDL_Surface              *gpScreenBak        = NULL;
 // The global palette
 static SDL_Palette       *gpPalette          = NULL;
 
+static VOID
+VIDEO_PaletteCycle(
+   VOID          *userdata
+)
+/*++
+  Purpose:
+
+    Rotate the cycling groups (F0-F5, F6-F8, F9-FE) of the global palette by
+    one step: the content of each entry moves to the previous index and the
+    first entry wraps to the last one of its group.
+
+  Parameters:
+
+    [IN]  userdata - unused.
+
+  Return value:
+
+    None.
+
+--*/
+{
+   SDL_Color *colors;
+   int g, i;
+
+   (void)userdata;
+
+   if (!g_fPaletteCyclingActive || gpPalette == NULL || bColorCycling)
+   {
+      //
+      // Paused (shutting down) or a palette fade is in progress.
+      //
+      return;
+   }
+
+   colors = gpPalette->colors;
+
+   for (g = 0; g < (int)(sizeof(g_rgPaletteCycleGroups) / sizeof(g_rgPaletteCycleGroups[0])); g++)
+   {
+      int  lo = g_rgPaletteCycleGroups[g][0];
+      int  hi = g_rgPaletteCycleGroups[g][1];
+      SDL_Color t = colors[lo];
+
+      for (i = lo; i < hi; i++)
+      {
+         colors[i] = colors[i + 1];
+      }
+      colors[hi] = t;
+   }
+
+#if SDL_VERSION_ATLEAST(2,0,0)
+   //
+   // Self-assignment only bumps palette->version, which invalidates the
+   // blit maps and makes the DOS VGA driver reprogram the DAC on the next
+   // SDL_UpdateWindowSurface.
+   //
+   SDL_SetPaletteColors(gpPalette, colors, 0, 256);
+#else
+   SDL_SetPalette(gpScreenReal, SDL_LOGPAL | SDL_PHYSPAL, colors, 0, 256);
+#endif
+}
+
+static VOID
+VIDEO_StartPaletteCycling(
+   VOID
+)
+{
+   if (g_hPaletteCycleTimer == NULL)
+   {
+      g_fPaletteCyclingActive = TRUE;
+      g_hPaletteCycleTimer = TIMER_AddTimer(PALETTE_CYCLE_HZ, VIDEO_PaletteCycle, NULL);
+      if (g_hPaletteCycleTimer == NULL)
+      {
+         g_fPaletteCyclingActive = FALSE;
+         UTIL_LogOutput(LOGLEVEL_WARNING, "Failed to register the palette cycling timer.\n");
+      }
+   }
+}
+
+static VOID
+VIDEO_StopPaletteCycling(
+   VOID
+)
+{
+   if (g_hPaletteCycleTimer != NULL)
+   {
+      g_fPaletteCyclingActive = FALSE;
+      TIMER_RemoveTimer(g_hPaletteCycleTimer);
+      g_hPaletteCycleTimer = NULL;
+   }
+}
+
 #if SDL_VERSION_ATLEAST(2,0,0)
 SDL_Window               *gpWindow           = NULL;
+
 SDL_Renderer      *gpRenderer         = NULL;
 SDL_Texture       *gpTexture          = NULL;
 SDL_Texture       *gpTouchOverlay     = NULL;
@@ -783,6 +895,11 @@ VIDEO_Startup(
 		SDL_FreeSurface(surf);
 #endif
 
+   //
+   // Start the global 9 Hz palette cycling (F0-F5, F6-F8, F9-FE).
+   //
+   VIDEO_StartPaletteCycling();
+
    return 0;
 }
 
@@ -822,6 +939,11 @@ VIDEO_Shutdown(
       gfUseGPU = FALSE;
    }
 #endif
+
+   //
+   // Stop the palette cycling before the global palette goes away.
+   //
+   VIDEO_StopPaletteCycling();
 
    if (gpScreen != NULL)
    {

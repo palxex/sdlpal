@@ -1371,16 +1371,7 @@ PAL_DialogWaitForKeyWithMaximumSeconds(
 
 --*/
 {
-   PAL_LARGE SDL_Color   palette[256];
-   SDL_Color   *pCurrentPalette, t;
-   int         i;
    uint32_t    dwBeginningTicks = SDL_GetTicks();
-
-   //
-   // get the current palette
-   //
-   pCurrentPalette = PAL_GetPalette(gpGlobals->wNumPalette, gpGlobals->fNightPalette);
-   memcpy(palette, pCurrentPalette, sizeof(palette));
 
    if (g_TextLib.bDialogPosition != kDialogCenterWindow &&
       g_TextLib.bDialogPosition != kDialogCenter)
@@ -1413,16 +1404,11 @@ PAL_DialogWaitForKeyWithMaximumSeconds(
          g_TextLib.bDialogPosition != kDialogCenter)
       {
          //
-         // palette shift
+         // The global palette cycling (video.c) rotates the cycling colors
+         // at ~9 Hz; push the current palette to the screen so the wait icon
+         // keeps blinking.
          //
-         t = palette[0xF9];
-         for (i = 0xF9; i < 0xFE; i++)
-         {
-            palette[i] = palette[i + 1];
-         }
-         palette[0xFE] = t;
-
-         VIDEO_SetPalette(palette);
+         VIDEO_SetPalette(VIDEO_GetPalette());
       }
 
       if (fabs(fMaxSeconds) > FLT_EPSILON && SDL_GetTicks() - dwBeginningTicks > 1000 * fMaxSeconds)
@@ -1434,12 +1420,6 @@ PAL_DialogWaitForKeyWithMaximumSeconds(
       {
          break;
       }
-   }
-
-   if (g_TextLib.bDialogPosition != kDialogCenterWindow &&
-      g_TextLib.bDialogPosition != kDialogCenter)
-   {
-      PAL_SetPalette(gpGlobals->wNumPalette, gpGlobals->fNightPalette);
    }
 
    PAL_ClearKeyState();

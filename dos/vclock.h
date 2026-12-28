@@ -54,6 +54,11 @@ void       vclock_delay(uint32_t ms);        // Blocking delay using busy wait
 int        vhook_register(vhook_fn fn, uint16_t hz, void *userdata); // Register callback at frequency
 int        vhook_unregister(vhook_fn fn);                             // Unregister callback by function pointer
 
+// Returns nonzero if the vclock IRQ0 hook is actually installed. When AIL/32
+// owns IRQ0 (vclock_setup was skipped), hooks would never fire and callers
+// should fall back to another timer source.
+int        vclock_is_installed(void);
+
 #ifdef __cplusplus
 }
 #endif

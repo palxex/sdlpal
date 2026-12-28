@@ -27,20 +27,13 @@
 #include "util.h"
 
 #include "resampler.h"
+#include "timer.h"
 #include "adplug/opl.h"
 #include "adplug/realopl.h"
 #include "adplug/emuopls.h"
 #include "adplug/surroundopl.h"
 #include "adplug/convertopl.h"
 #include "adplug/rix.h"
-
-#ifdef __DJGPP__
-#  if SDL_VERSION_ATLEAST(3,0,0)
-#	include "vclock.h"
-#  else
-#	include <vclock.h>
-#  endif
-#endif
 
 typedef struct tagRIXPLAYER :
 	public AUDIOPLAYER
@@ -65,7 +58,7 @@ typedef struct tagRIXPLAYER :
    enum { NONE, FADE_IN, FADE_OUT } FadeType; // fade in or fade out ?
    BOOL                       fNextLoop;
    BOOL                       fReady;
-   INT                        iRealOPLTimerID;
+   TIMER_ID                   hRealOPLTimer;
 } RIXPLAYER, *LPRIXPLAYER;
 
 extern "C" VOID REALOPL_SetMusicEnabled(BOOL fEnable)
@@ -77,26 +70,12 @@ extern "C" VOID REALOPL_SetMusicEnabled(BOOL fEnable)
 	}
 }
 
-#if SDL_VERSION_ATLEAST(3,0,0)
-#define UINT32 Uint32
-#else
-#define UINT32 long unsigned
-#endif
-
-extern "C"
-UINT32 RIX_Update_Timer(
-	VOID *object,
-	UINT32 timer_id,
-	UINT32 interval
-)
+static void RIX_Update_Timer(VOID *object)
 {
 	LPRIXPLAYER pRixPlayer = (LPRIXPLAYER)object;
 	if (pRixPlayer == NULL || !pRixPlayer->fReady)
 	{
-		//
-		// Not initialized or not ready
-		//
-		goto retn;
+		return;
 	}
 	if (!pRixPlayer->rix->update())
 	{
@@ -106,19 +85,10 @@ UINT32 RIX_Update_Timer(
 			// Not loop, simply terminate the music
 			//
 			pRixPlayer->iMusic = -1;
-			goto retn;
+			return;
 		}
 		pRixPlayer->rix->rewindReInit(pRixPlayer->iMusic, false);
 	}
-retn:
-	return interval;
-}
-
-void RIX_Update_vhook(
-	VOID *object
-)
-{
-	RIX_Update_Timer(object, 0, 0);
 }
 
 static VOID
@@ -373,11 +343,8 @@ RIX_Shutdown(
 
 		if (gConfig.eOPLCore == OPLCORE_REAL)
 		{
-#ifdef __DJGPP__
-			vhook_unregister(RIX_Update_vhook);
-#else
-			SDL_RemoveTimer(pRixPlayer->iRealOPLTimerID);
-#endif
+			TIMER_RemoveTimer(pRixPlayer->hRealOPLTimer);
+			pRixPlayer->hRealOPLTimer = NULL;
 		}
 
 		for (int i = 0; i < gConfig.iAudioChannels; i++)
@@ -588,11 +555,7 @@ RIX_Init(
 	if (gConfig.eOPLCore == OPLCORE_REAL)
 	{
 		pRixPlayer->rix->setrefresh(gConfig.iRealOPLUpdateFreq);
-#ifdef __DJGPP__
-		vhook_register(RIX_Update_vhook, gConfig.iRealOPLUpdateFreq, pRixPlayer);
-#else
-		pRixPlayer->iRealOPLTimerID = SDL_AddTimer(1000 / gConfig.iRealOPLUpdateFreq, RIX_Update_Timer, pRixPlayer);
-#endif
+		pRixPlayer->hRealOPLTimer = TIMER_AddTimer((Uint16)gConfig.iRealOPLUpdateFreq, RIX_Update_Timer, pRixPlayer);
 	}
 
 	//

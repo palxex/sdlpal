@@ -23,6 +23,7 @@
 #define VIDEO_H
 
 #include "common.h"
+#include "timer.h"
 
 #define TOUCHOVERLAY_ALPHAMOD           120
 
