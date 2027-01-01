@@ -1409,6 +1409,11 @@ PAL_ProcessEvent(
 #if PAL_HAS_TOUCH
    PAL_TouchRepeatCheck();
 #endif
+
+   //
+   // Drive the global ~9Hz palette cycling from the main event loop.
+   //
+   VIDEO_PaletteCyclePoll();
 }
 
 VOID

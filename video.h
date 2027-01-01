@@ -67,6 +67,16 @@ VIDEO_Shutdown(
    VOID
 );
 
+//
+// Called from PAL_ProcessEvent() to advance the global palette cycling.
+// Kept out of the timer subsystem on purpose: no extra IRQ/SDL timer thread
+// is needed, and the rotation stays synchronized with the main game loop.
+//
+VOID
+VIDEO_PaletteCyclePoll(
+   VOID
+);
+
 VOID
 VIDEO_UpdateScreen(
    const SDL_Rect  *lpRect

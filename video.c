@@ -34,6 +34,28 @@ SDL_Surface              *gpScreenBak        = NULL;
 // The global palette
 static SDL_Palette       *gpPalette          = NULL;
 
+//
+// Global palette cycling (F0-F5, F6-F8, F9-FE; 0xFF stays transparent).
+// The DOS original rotated at ~9Hz: it asked the timer for 10Hz, but a
+// jg/jge bug stretched the 100ms step to ~111ms.  PALETTE_CYCLE_HZ is the
+// single knob.  VIDEO_PaletteCyclePoll() anchors the next deadline to the
+// deadline it just reached rather than to the poll that caught it, so the
+// average period stays the target whatever the poll rate is.
+//
+#define PALETTE_CYCLE_HZ                 10
+#define PALETTE_CYCLE_INTERVAL_MS        (1000U / PALETTE_CYCLE_HZ)
+
+static const int g_rgPaletteCycleGroups[][2] = {
+   { 0xF0, 0xF5 },
+   { 0xF6, 0xF8 },
+   { 0xF9, 0xFE },
+};
+
+//
+// Next rotation deadline in SDL ticks; zero while the cycle is not armed.
+//
+static Uint64 g_paletteCycleNextDue = 0;
+
 #if SDL_VERSION_ATLEAST(2,0,0)
 SDL_Window               *gpWindow           = NULL;
 SDL_Renderer      *gpRenderer         = NULL;
@@ -660,6 +682,11 @@ VIDEO_Startup(
       VIDEO_Shutdown();
       return -2;
    }
+
+   //
+   // Arm the global palette cycling; PAL_ProcessEvent() drives it.
+   //
+   g_paletteCycleNextDue = SDL_GetTicks() + PALETTE_CYCLE_INTERVAL_MS;
 
    //
    // Create texture for overlay.
@@ -2232,4 +2259,92 @@ VIDEO_DrawSurfaceToScreen(
    SDL_UpdateRect(gpScreenReal, 0, 0, gpScreenReal->w, gpScreenReal->h);
    SDL_FreeSurface(pCompatSurface);
 #endif
+}
+
+//
+// Rotate one group of palette entries: original [lo+1] -> [lo] ... original
+// [lo] -> [hi]. 0xFF is never touched.
+//
+static void
+VIDEO_PaletteCycleRotate(
+   void
+)
+{
+   int g, i;
+
+   if (gpPalette == NULL || !gpPalette->colors)
+      return;
+
+   for (g = 0; g < (int)(sizeof(g_rgPaletteCycleGroups) / sizeof(g_rgPaletteCycleGroups[0])); g++)
+   {
+      int lo = g_rgPaletteCycleGroups[g][0];
+      int hi = g_rgPaletteCycleGroups[g][1];
+      SDL_Color t = gpPalette->colors[lo];
+
+      for (i = lo; i < hi; i++)
+         gpPalette->colors[i] = gpPalette->colors[i + 1];
+      gpPalette->colors[hi] = t;
+   }
+
+   //
+   // Self-assignment bumps palette->version, which makes the DOS framebuffer
+   // driver reprogram the VGA DAC and invalidates blit maps / INDEX8 texture
+   // palettes on every platform. No blit path is changed and no extra redraw
+   // is forced here.
+   //
+#if SDL_VERSION_ATLEAST(2,0,0)
+   SDL_SetPaletteColors(gpPalette, gpPalette->colors, 0, 256);
+#else
+   SDL_SetPalette(gpScreen, SDL_LOGPAL | SDL_PHYSPAL, gpPalette->colors, 0, 256);
+   SDL_SetPalette(gpScreenBak, SDL_LOGPAL | SDL_PHYSPAL, gpPalette->colors, 0, 256);
+   SDL_SetPalette(gpScreenReal, SDL_LOGPAL | SDL_PHYSPAL, gpPalette->colors, 0, 256);
+#endif
+}
+
+VOID
+VIDEO_PaletteCyclePoll(
+   VOID
+)
+{
+   Uint64 now;
+
+   if (gpPalette == NULL || !SDL_WasInit(SDL_INIT_VIDEO))
+      return;
+
+   now = SDL_GetTicks();
+
+   //
+   // Cycle the palette while the screen is showing it: a fade raises
+   // bColorCycling and overwrites the palette on every step, so the rotation
+   // has to stand aside until the fade is done.
+   //
+   if (g_paletteCycleNextDue == 0)
+      g_paletteCycleNextDue = now + PALETTE_CYCLE_INTERVAL_MS;
+
+   //
+   // One rotation per poll at most. Catching up in a tight loop would burn
+   // CPU without making the animation smoother.
+   //
+   if (now >= g_paletteCycleNextDue)
+   {
+      if (!bColorCycling)
+         VIDEO_PaletteCycleRotate();
+
+      //
+      // Anchor the next deadline to the deadline that was just reached, not to
+      // the poll that caught it.  Anchoring to the poll lengthens every period
+      // by the polling lag and the effect accumulates; deadline anchoring
+      // keeps the average period exact whatever the poll rate is.
+      // Resynchronise instead of bursting when a long stall pushed the deadline
+      // further than one interval into the past.
+      //
+      // The comparison must stay signed: right after the step the new deadline
+      // is normally still in the future, and an unsigned now - next_due would
+      // underflow and resynchronise on every single rotation.
+      //
+      g_paletteCycleNextDue += PALETTE_CYCLE_INTERVAL_MS;
+      if (now > g_paletteCycleNextDue &&
+         now - g_paletteCycleNextDue > PALETTE_CYCLE_INTERVAL_MS)
+         g_paletteCycleNextDue = now + PALETTE_CYCLE_INTERVAL_MS;
+   }
 }
